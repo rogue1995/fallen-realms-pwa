@@ -1,0 +1,11 @@
+// ตัวอย่างการตั้งค่าใน Google Apps Script (Code.gs)
+// เพื่อให้ Web App สามารถแสดงผลใน PWA Wrapper ได้อย่างสมบูรณ์
+
+function doGet(e) {
+  return HtmlService.createHtmlOutputFromFile('Index') // หรือชื่อไฟล์ HTML ของคุณ
+    .setTitle('My Apps Script App')
+    // บรรทัดสำคัญ: อนุญาตให้แสดงผลใน PWA Wrapper (iframe)
+    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL)
+    // รองรับหน้าจอมือถือแบบ Responsive
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no');
+}

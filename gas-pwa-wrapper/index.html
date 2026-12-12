@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#2563eb" />
+  <meta name="description" content="Progressive Web App สำหรับ Google Apps Script" />
+
+  <!-- iOS Web App Meta Tags -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Fallen Realms" />
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+
+  <!-- Web App Manifest & Favicon -->
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+
+  <title>Fallen Realms Card Studio</title>
+  <script src="./config.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --border: rgba(148, 163, 184, 0.22);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Thai", sans-serif;
+      overflow: hidden;
+    }
+
+    .app-shell {
+      position: fixed;
+      inset: 0;
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+      padding-left: env(safe-area-inset-left);
+      padding-right: env(safe-area-inset-right);
+      background: #ffffff;
+    }
+
+    #gasFrame {
+      width: 100%;
+      height: 100%;
+      border: 0;
+      display: block;
+      background: #ffffff;
+    }
+
+    .overlay {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: var(--bg);
+      z-index: 30;
+      transition: opacity 0.25s ease, visibility 0.25s ease;
+    }
+
+    .overlay.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 460px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 28px 24px;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+    }
+
+    .logo {
+      width: 72px;
+      height: 72px;
+      border-radius: 18px;
+      margin: 0 auto 16px;
+      display: block;
+    }
+
+    .spinner {
+      width: 34px;
+      height: 34px;
+      border: 3px solid rgba(255, 255, 255, 0.16);
+      border-top-color: #60a5fa;
+      border-radius: 50%;
+      margin: 18px auto 12px;
+      animation: spin 0.85s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    h1 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    p {
+      font-size: 0.94rem;
+      line-height: 1.55;
+      color: var(--muted);
+    }
+
+    .hint-box {
+      margin-top: 16px;
+      padding: 12px 14px;
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      text-align: left;
+      font-size: 0.84rem;
+      color: #cbd5e1;
+      line-height: 1.5;
+    }
+
+    .hint-box code {
+      background: rgba(37, 99, 235, 0.2);
+      color: #93c5fd;
+      padding: 2px 5px;
+      border-radius: 5px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.8rem;
+      word-break: break-all;
+    }
+
+    .input-group {
+      margin-top: 16px;
+      text-align: left;
+    }
+
+    .input-group label {
+      display: block;
+      font-size: 0.85rem;
+      margin-bottom: 6px;
+      color: #e2e8f0;
+    }
+
+    .input-group input {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: #f8fafc;
+      font-size: 0.9rem;
+      outline: none;
+    }
+
+    .input-group input:focus {
+      border-color: #60a5fa;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-top: 16px;
+    }
+
+    .btn {
+      appearance: none;
+      border: 0;
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.1s ease;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background: rgba(148, 163, 184, 0.16);
+      color: #e2e8f0;
+    }
+
+    .btn-secondary:hover {
+      background: rgba(148, 163, 184, 0.25);
+    }
+
+    .banner {
+      position: fixed;
+      left: 14px;
+      right: 14px;
+      bottom: calc(14px + env(safe-area-inset-bottom));
+      max-width: 480px;
+      margin: 0 auto;
+      background: rgba(15, 23, 42, 0.95);
+      backdrop-filter: blur(10px);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      z-index: 40;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.35);
+    }
+
+    .banner.hidden {
+      display: none;
+    }
+
+    .banner-text {
+      font-size: 0.86rem;
+      line-height: 1.4;
+    }
+
+    .banner-text strong {
+      display: block;
+      font-size: 0.92rem;
+      margin-bottom: 2px;
+    }
+
+    .banner-actions {
+      display: flex;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .btn-sm {
+      padding: 8px 12px;
+      font-size: 0.82rem;
+      border-radius: 8px;
+    }
+
+    .error-msg {
+      color: #fca5a5;
+      font-size: 0.82rem;
+      margin-top: 8px;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <iframe
+      id="gasFrame"
+      title="Google Apps Script Web App"
+      allow="camera; microphone; geolocation; clipboard-read; clipboard-write"
+      referrerpolicy="no-referrer-when-downgrade"
+    ></iframe>
+  </div>
+
+  <!-- Loading Overlay -->
+  <div id="loadingOverlay" class="overlay">
+    <div class="card">
+      <img src="./icons/icon-192.png" alt="App Icon" class="logo" />
+      <h1 id="loadingTitle">Fallen Realms Card Studio</h1>
+      <div class="spinner" aria-hidden="true"></div>
+      <p id="loadingSubtitle">กำลังโหลดแอปพลิเคชัน...</p>
+
+      <div id="slowHint" class="hint-box hidden">
+        หากหน้าจอค้างหรือโหลดไม่ขึ้น กรุณาตรวจสอบใน Google Apps Script ว่า:<br />
+        1) ตั้งค่าสิทธิ์ Deploy เป็น <strong>Anyone (ทุกคน)</strong><br />
+        2) เพิ่ม <code>.setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL)</code> ในฟังก์ชัน <code>doGet()</code>
+        <div class="btn-row">
+          <button id="retryBtn" class="btn btn-secondary btn-sm" type="button">โหลดใหม่</button>
+          <a id="openDirectLink" class="btn btn-primary btn-sm" target="_blank" rel="noopener noreferrer">เปิดลิงก์ตรง</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Setup Overlay (shown when GAS_WEB_APP_URL is still a placeholder) -->
+  <div id="setupOverlay" class="overlay hidden">
+    <div class="card">
+      <img src="./icons/icon-192.png" alt="App Icon" class="logo" />
+      <h1>ตั้งค่า Google Apps Script URL</h1>
+      <p>วางลิงก์ Web App URL (ลงท้ายด้วย <code>/exec</code>) เพื่อทดสอบเปิดใช้งานทันที</p>
+
+      <div class="input-group">
+        <label for="urlInput">Google Apps Script Web App URL</label>
+        <input id="urlInput" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
+        <div id="urlError" class="error-msg">กรุณาใส่ลิงก์ที่ขึ้นต้นด้วย https:// ให้ถูกต้อง</div>
+      </div>
+
+      <div class="btn-row">
+        <button id="savePreviewBtn" class="btn btn-primary" type="button">บันทึกและเปิดแอป</button>
+      </div>
+
+      <div class="hint-box">
+        <strong>สำคัญสำหรับนำไปใช้งานจริง:</strong><br />
+        เมื่อทดสอบผ่านแล้ว ให้นำลิงก์ไปใส่ในไฟล์ <code>config.js</code> (ตัวแปร <code>GAS_WEB_APP_URL</code>) และแก้ชื่อแอปใน <code>manifest.json</code> ก่อนอัปโหลดขึ้นโฮสต์ HTTPS
+      </div>
+    </div>
+  </div>
+
+  <!-- Offline Overlay -->
+  <div id="offlineOverlay" class="overlay hidden">
+    <div class="card">
+      <img src="./icons/icon-192.png" alt="App Icon" class="logo" />
+      <h1>ไม่มีการเชื่อมต่ออินเทอร์เน็ต</h1>
+      <p>แอป Google Apps Script จำเป็นต้องใช้อินเทอร์เน็ตเพื่อโหลดข้อมูลล่าสุด</p>
+      <div class="btn-row">
+        <button id="offlineRetryBtn" class="btn btn-primary" type="button">ลองเชื่อมต่อใหม่</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Android / Desktop Install Banner -->
+  <div id="installBanner" class="banner hidden" role="dialog" aria-label="ติดตั้งแอป">
+    <div class="banner-text">
+      <strong>ติดตั้งแอปลงเครื่อง</strong>
+      เปิดใช้งานแบบเต็มจอจากหน้าจอหลักได้ทันที
+    </div>
+    <div class="banner-actions">
+      <button id="dismissInstallBtn" class="btn btn-secondary btn-sm" type="button">ไว้ทีหลัง</button>
+      <button id="installBtn" class="btn btn-primary btn-sm" type="button">ติดตั้ง</button>
+    </div>
+  </div>
+
+  <!-- iOS Safari Add to Home Screen Guide -->
+  <div id="iosBanner" class="banner hidden" role="dialog" aria-label="คำแนะนำติดตั้งบน iOS">
+    <div class="banner-text">
+      <strong>เพิ่มแอปลงหน้าจอโฮม (iPhone / iPad)</strong>
+      แตะปุ่ม <strong>แชร์ (Share)</strong> ด้านล่าง แล้วเลือก <strong>"เพิ่มไปยังหน้าจอโฮม"</strong>
+    </div>
+    <div class="banner-actions">
+      <button id="dismissIosBtn" class="btn btn-secondary btn-sm" type="button">ปิด</button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const cfg = window.APP_CONFIG || {};
+      const STORAGE_KEY = 'gas_pwa_preview_url';
+
+      const gasFrame = document.getElementById('gasFrame');
+      const loadingOverlay = document.getElementById('loadingOverlay');
+      const loadingTitle = document.getElementById('loadingTitle');
+      const loadingSubtitle = document.getElementById('loadingSubtitle');
+      const slowHint = document.getElementById('slowHint');
+      const openDirectLink = document.getElementById('openDirectLink');
+      const retryBtn = document.getElementById('retryBtn');
+
+      const setupOverlay = document.getElementById('setupOverlay');
+      const urlInput = document.getElementById('urlInput');
+      const urlError = document.getElementById('urlError');
+      const savePreviewBtn = document.getElementById('savePreviewBtn');
+
+      const offlineOverlay = document.getElementById('offlineOverlay');
+      const offlineRetryBtn = document.getElementById('offlineRetryBtn');
+
+      const installBanner = document.getElementById('installBanner');
+      const installBtn = document.getElementById('installBtn');
+      const dismissInstallBtn = document.getElementById('dismissInstallBtn');
+
+      const iosBanner = document.getElementById('iosBanner');
+      const dismissIosBtn = document.getElementById('dismissIosBtn');
+
+      const appName = cfg.APP_NAME || 'My Apps Script App';
+      document.title = appName;
+      loadingTitle.textContent = appName;
+      loadingSubtitle.textContent = cfg.LOADING_TEXT || 'กำลังโหลดแอปพลิเคชัน...';
+
+      let loadTimer = null;
+      let deferredPrompt = null;
+
+      function isConfiguredUrl(url) {
+        if (!url || typeof url !== 'string') return false;
+        if (url.includes('YOUR_SCRIPT_ID')) return false;
+        try {
+          const parsed = new URL(url.trim());
+          return parsed.protocol === 'https:';
+        } catch {
+          return false;
+        }
+      }
+
+      function getActiveUrl() {
+        if (isConfiguredUrl(cfg.GAS_WEB_APP_URL)) {
+          return cfg.GAS_WEB_APP_URL.trim();
+        }
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (isConfiguredUrl(saved)) {
+          return saved.trim();
+        }
+        return '';
+      }
+
+      function loadApp(targetUrl) {
+        setupOverlay.classList.add('hidden');
+        loadingOverlay.classList.remove('hidden');
+        slowHint.classList.add('hidden');
+        openDirectLink.href = targetUrl;
+
+        clearTimeout(loadTimer);
+        loadTimer = setTimeout(() => {
+          slowHint.classList.remove('hidden');
+        }, 8000);
+
+        gasFrame.src = targetUrl;
+      }
+
+      gasFrame.addEventListener('load', () => {
+        if (!gasFrame.getAttribute('src')) return;
+        clearTimeout(loadTimer);
+        loadingOverlay.classList.add('hidden');
+      });
+
+      retryBtn.addEventListener('click', () => {
+        const url = getActiveUrl();
+        if (url) loadApp(url);
+      });
+
+      savePreviewBtn.addEventListener('click', () => {
+        const raw = urlInput.value.trim();
+        if (!isConfiguredUrl(raw)) {
+          urlError.style.display = 'block';
+          return;
+        }
+        urlError.style.display = 'none';
+        localStorage.setItem(STORAGE_KEY, raw);
+        loadApp(raw);
+      });
+
+      function updateOnlineStatus() {
+        if (navigator.onLine) {
+          offlineOverlay.classList.add('hidden');
+        } else {
+          offlineOverlay.classList.remove('hidden');
+        }
+      }
+
+      window.addEventListener('online', updateOnlineStatus);
+      window.addEventListener('offline', updateOnlineStatus);
+      offlineRetryBtn.addEventListener('click', () => {
+        updateOnlineStatus();
+        const url = getActiveUrl();
+        if (navigator.onLine && url) loadApp(url);
+      });
+
+      // PWA Install Prompt (Android / Desktop Chrome / Edge)
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+        if (cfg.SHOW_INSTALL_BANNER !== false && !sessionStorage.getItem('pwa_install_dismissed')) {
+          installBanner.classList.remove('hidden');
+        }
+      });
+
+      installBtn.addEventListener('click', async () => {
+        if (!deferredPrompt) return;
+        deferredPrompt.prompt();
+        await deferredPrompt.userChoice;
+        deferredPrompt = null;
+        installBanner.classList.add('hidden');
+      });
+
+      dismissInstallBtn.addEventListener('click', () => {
+        sessionStorage.setItem('pwa_install_dismissed', '1');
+        installBanner.classList.add('hidden');
+      });
+
+      window.addEventListener('appinstalled', () => {
+        installBanner.classList.add('hidden');
+        deferredPrompt = null;
+      });
+
+      // iOS Safari Add-to-Home-Screen guide
+      const isIos = /iphone|ipad|ipod/i.test(window.navigator.userAgent);
+      const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+      if (isIos && !isStandalone && cfg.SHOW_IOS_GUIDE !== false && !sessionStorage.getItem('ios_guide_dismissed')) {
+        iosBanner.classList.remove('hidden');
+      }
+
+      dismissIosBtn.addEventListener('click', () => {
+        sessionStorage.setItem('ios_guide_dismissed', '1');
+        iosBanner.classList.add('hidden');
+      });
+
+      // Register Service Worker
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js').catch((err) => {
+            console.warn('Service Worker registration failed:', err);
+          });
+        });
+      }
+
+      // Initialize
+      updateOnlineStatus();
+      const initialUrl = getActiveUrl();
+      if (initialUrl) {
+        loadApp(initialUrl);
+      } else {
+        loadingOverlay.classList.add('hidden');
+        setupOverlay.classList.remove('hidden');
+      }
+    })();
+  </script>
+</body>
+</html>
